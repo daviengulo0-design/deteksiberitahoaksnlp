@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOAX SIGNAL — Deteksi Berita Hoaks dengan NLP</title>
+<meta name="description" content="Penelitian NLP deteksi berita hoaks bahasa Indonesia dengan TF-IDF dan SVM oleh Davien Gulo, Prodi Ilmu Komputer, Universitas HKBP Nommensen Pematangsiantar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#bd263b;--ink:#241d20;--muted:#82797c;--paper:#fbfaf9;--line:#eee8e8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,Arial,sans-serif}
+a{text-decoration:none;color:inherit}
+img{max-width:100%;display:block}
+.serif{font-family:Georgia,serif}
+.wrap{max-width:1120px;margin:auto;padding:0 28px}
+.tag{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:700}
+.btn{display:inline-block;padding:13px 19px;border-radius:8px;font-size:11px;font-weight:700;transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.primary{background:var(--red);color:white}
+.secondary{border:1px solid #e8dede}
+.top{height:70px;position:sticky;top:0;background:#ffffffed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:5}
+.top .wrap{height:100%;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:15px}
+.brand b{color:var(--red)}
+.subbrand{font-size:8px;letter-spacing:2px;color:#9c9294;margin-top:4px}
+.nav{display:flex;gap:25px;font-size:11px;color:#6f696c}
+.nav a:hover{color:var(--red)}
+section{scroll-margin-top:85px}
+.hero{padding-top:88px;padding-bottom:85px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.hero h1{font:clamp(55px,7vw,78px)/.98 Georgia,serif;letter-spacing:-3px;margin:22px 0}
+.hero h1 i,.accent{color:var(--red)}
+.lead{font-size:13px;line-height:1.9;color:var(--muted);max-width:480px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.visual{height:390px;border-radius:22px;background:#251c20;position:relative;overflow:hidden;display:grid;place-items:center;color:white}
+.visual:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:30px 30px}
+.visual svg{width:90%;position:relative;z-index:1}
+.visual .corner{position:absolute;left:22px;top:20px;font-size:9px;letter-spacing:2px;color:#ffffff80}
+.visual .bottom{position:absolute;bottom:20px;left:22px;right:22px;display:flex;justify-content:space-between;font-size:9px;letter-spacing:1px;color:#ffffff80}
+.metrics{background:white;border-block:1px solid var(--line)}
+.metricgrid{display:grid;grid-template-columns:repeat(4,1fr);padding-block:27px}
+.metric strong{font:34px Georgia;color:var(--red)}
+.metric span{display:block;font-size:10px;color:#91888b;margin-top:5px}
+.section{padding-block:90px}
+.section h2{font:44px/1.1 Georgia;margin:16px 0}
+.muted{color:var(--muted);font-size:12px;line-height:1.9}
+.aboutgrid{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.chip{background:#f8e8ea;color:#a72538;border-radius:30px;padding:9px 12px;font-size:10px}
+.soft{background:#f5f1f0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:35px}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:23px;transition:.25s}
+.card:hover,.doc:hover{transform:translateY(-4px);box-shadow:0 15px 35px #40202810}
+.card .symbol{font-size:23px;color:var(--red)}
+.card h3{font:22px Georgia;margin:12px 0}
+.card p{font-size:11px;line-height:1.8;color:var(--muted)}
+.card .tag{margin-top:24px}
+.redcard{background:linear-gradient(135deg,#b51e34,#d74c5c);color:white}
+.redcard .tag,.redcard p,.redcard .symbol{color:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:40px}
+.stepnum{font:32px Georgia;color:var(--red)}
+.stepicon{background:white;border-radius:12px;width:46px;height:46px;display:grid;place-items:center;color:var(--red);font-size:20px;margin:14px 0}
+.steps h3{font-size:12px}
+.steps p{font-size:10px;line-height:1.8;color:var(--muted)}
+.dark{background:#241c20;color:white}
+.demogrid{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:start}
+.dark h2{font:50px/1.08 Georgia}
+.dark h2 i{color:#ec7c8b}
+.dark .muted{color:#ffffff8c}
+.demo-box{background:white;color:var(--ink);border-radius:16px;padding:25px}
+.demo-box textarea{width:100%;resize:vertical;min-height:130px;margin-top:12px;border:1px solid var(--line);background:#f8f6f6;border-radius:10px;padding:13px;font:12px/1.7 Arial;outline:none}
+.demo-box textarea:focus{border-color:var(--red)}
+.demo-box label{font-size:11px;font-weight:700}
+.demo-box button{width:100%;border:0;cursor:pointer;margin-top:14px}
+.result{display:none;border:1px solid var(--line);border-radius:10px;padding:15px;margin-top:16px}
+.bar{height:8px;background:#eee;border-radius:10px;overflow:hidden;margin-top:12px}
+.bar div{height:100%;width:0;background:var(--red);transition:width .4s}
+.result small{color:#999;font-size:9px;line-height:1.6}
+.evaluation{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:32px}
+.eval{padding:20px;border:1px solid var(--line);border-radius:12px}
+.eval strong{font:30px Georgia;color:var(--red)}
+.eval h3{font-size:11px}
+.eval p{font-size:10px;color:var(--muted);line-height:1.6}
+.note{padding:15px;background:#f8eeee;color:#86575f;border-radius:10px;font-size:10px;line-height:1.7;margin-top:25px}
+.closing{background:#f5f1f0}
+.footer{background:white;border-top:1px solid var(--line);padding:25px 0}
+.footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;font-size:9px;color:#999}
+.footer strong{font-size:13px;color:var(--ink);letter-spacing:1px}
+
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.jump a{font-size:10px;font-weight:600;color:#a72538;background:#f8e8ea;border-radius:30px;padding:7px 12px;transition:.2s}
+.jump a:hover{background:var(--red);color:#fff}
+.report{margin-top:24px;background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px)}
+.report-head{max-width:760px}
+.report h3{font:26px/1.2 Georgia;margin:12px 0 8px}
+.report .muted{font-size:12px}
+.figs{display:grid;gap:16px;margin-top:22px}
+.fig{margin:0}
+.fig img{width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
+.fig figcaption{font-size:10px;color:var(--muted);line-height:1.7;margin-top:8px}
+.fig-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.shots{display:grid;grid-template-columns:1fr;gap:18px;margin-top:30px}
+.shot{background:#fff;border-radius:14px;padding:10px;margin:0}
+.shot img{border-radius:8px}
+.shot figcaption{font-size:9px;color:#8b8285;line-height:1.7;padding:9px 4px 2px}
+.live-demo{margin-top:30px;background:#F6F6F1;border-radius:16px;overflow:hidden;border:1px solid #3a2b31;box-shadow:0 30px 80px #00000040}
+.live-head{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:9px;letter-spacing:2px;color:#91888b;font-weight:700;background:#fff;flex-wrap:wrap}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#3f9d68;box-shadow:0 0 0 3px #3f9d6826}
+.live-open{margin-left:auto;color:var(--red);letter-spacing:1px}
+.live-body{padding:clamp(16px,3vw,26px)}
+.analyzer{max-width:760px;margin:0 auto;background:#FEFEFA;border:1px solid var(--line);padding:24px}
+.analyzer h3{font:22px Georgia,serif;margin:0 0 18px}
+.analyzer label{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#6E726F;font-weight:700;margin-bottom:8px}
+.analyzer textarea{width:100%;min-height:132px;border:1px solid #241d20;background:#fff;padding:13px;font:14px/1.6 Inter,Arial,sans-serif;color:#241d20;resize:vertical;border-radius:0;outline:none;transition:box-shadow .15s,border-color .15s}
+.analyzer textarea::placeholder{color:#A3A6A2}
+.analyzer textarea:focus{border-color:#E65F3F;box-shadow:0 0 0 3px #e65f3f26}
+.analyzer .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.analyzer .hint{font-size:10px;color:#91888b}
+.analyzer .abtn{border:0;cursor:pointer;background:#E65F3F;color:#fff;padding:12px 18px;font:700 11px Inter,Arial,sans-serif;border-radius:0;transition:background .15s;letter-spacing:.3px}
+.analyzer .abtn:hover{background:#d4512f}
+.analyzer .abtn:disabled{opacity:.7;cursor:wait}
+.analyzer .ghosts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid #eee8e8;align-items:center}
+.analyzer .ghosts span{font-size:10px;color:#91888b;margin-right:3px}
+.analyzer .ghost{border:1px solid #e8dede;background:#fff;color:#241d20;padding:8px 11px;font:600 10px Inter,Arial,sans-serif;cursor:pointer;border-radius:0;transition:.15s}
+.analyzer .ghost:hover{border-color:#E65F3F;color:#E65F3F}
+.analysis{max-width:760px;margin:18px auto 0;background:#FEFEFA;border:1px solid var(--line);border-left:4px solid #6E726F;padding:24px;animation:masuk .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes masuk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.analysis.hoaks{border-left-color:#D6452A}.analysis.fakta{border-left-color:#2F7D55}.analysis.ragu{border-left-color:#B7791F}
+.an-label{display:flex;align-items:center;gap:8px;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:#6E726F;font-weight:700;margin-bottom:12px}
+.an-label b{color:#E65F3F}
+.an-verdict{font:700 clamp(30px,6vw,44px)/1 Georgia,serif;letter-spacing:-1.5px;text-transform:uppercase;margin:0 0 8px}
+.analysis.hoaks .an-verdict{color:#D6452A}.analysis.fakta .an-verdict{color:#2F7D55}.analysis.ragu .an-verdict{color:#B7791F}
+.an-sub{font-size:11px;color:#6E726F}
+.an-meter{margin-top:20px}
+.an-meter-head{display:flex;justify-content:space-between;align-items:baseline;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#6E726F;margin-bottom:8px}
+.an-meter-head b{font-size:15px;letter-spacing:0;color:#241d20}
+.an-bar{height:6px;background:#E7E8E1}
+.an-bar i{display:block;height:100%;background:#E65F3F;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.an-kata{margin-top:22px;padding-top:18px;border-top:1px solid #eee8e8}
+.an-kata-judul{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#6E726F;font-weight:700;margin:14px 0 8px}
+.an-chip{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid #e8dede;background:#fff}
+.an-chip.h{color:#D6452A;border-color:rgba(214,69,42,.35);background:rgba(214,69,42,.05)}
+.an-chip.f{color:#2F7D55;border-color:rgba(47,125,85,.35);background:rgba(47,125,85,.06)}
+
+html,body{max-width:100%;overflow-x:hidden}
+.intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 8%,#2c2227 0%,#1a1418 58%,#110d10 100%);color:#fff;transition:opacity .55s ease,transform .9s cubic-bezier(.76,0,.24,1)}
+.intro::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.intro.is-done{opacity:0;transform:translateY(-100%);pointer-events:none}
+html.is-loading,html.is-loading body{overflow:hidden}
+.intro-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;animation:introIn .8s cubic-bezier(.2,.7,.2,1) both}
+.intro-brand{font:600 clamp(1.9rem,9vw,4.6rem)/1 Georgia,serif;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase}
+.intro-brand span{color:var(--red)}
+.intro-sub{margin-top:16px;font-size:.6rem;letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:#ffffff8c}
+.intro .wrapper{width:132px;height:52px;position:relative;margin-top:40px}
+.intro .circle{width:15px;height:15px;position:absolute;left:15%;border-radius:50%;background:#f7f1f2;box-shadow:0 0 18px #ffffff2e;transform-origin:50%;animation:introBall .5s alternate infinite ease}
+.intro .circle:nth-child(2){left:45%;animation-delay:.2s}
+.intro .circle:nth-child(3){left:auto;right:15%;animation-delay:.3s}
+.intro .shadow{width:15px;height:4px;border-radius:50%;background:#ffffff33;position:absolute;top:50px;left:15%;filter:blur(1px);transform-origin:50%;animation:introShadowL .5s alternate infinite ease}
+.intro .shadow:nth-child(5){left:45%;animation-delay:.2s}
+.intro .shadow:nth-child(6){left:auto;right:15%;animation-delay:.3s}
+@keyframes introIn{from{opacity:0;transform:translateY(16px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes introBall{0%{top:42px;height:4px;border-radius:50px 50px 22px 22px;transform:scaleX(1.7)}40%{height:15px;border-radius:50%;transform:scaleX(1)}100%{top:0}}
+@keyframes introShadowL{0%{transform:scaleX(1.5);opacity:1}40%{transform:scaleX(1);opacity:.7}100%{transform:scaleX(.2);opacity:.35}}
+.intro-line{width:190px;max-width:60vw;height:2px;border-radius:2px;background:#ffffff1f;overflow:hidden;margin-top:34px}
+.intro-line span{display:block;height:100%;width:42%;border-radius:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:introSweep 1.15s ease-in-out infinite}
+@keyframes introSweep{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+.intro-note{margin-top:18px;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;text-indent:.24em;color:#ffffff59}
+@media (prefers-reduced-motion: reduce){
+.intro{transition:none}
+.intro-inner{animation:none}
+.intro .circle,.intro .shadow,.intro-line span{animation:none}
+.intro .circle{top:0}
+}
+@media(max-width:900px){
+.hero{gap:36px}
+.aboutgrid{gap:40px}
+.demogrid{gap:40px}
+}
+@media(max-width:760px){
+.nav{display:none}
+.top{height:auto}
+.top .wrap{padding-top:14px;padding-bottom:14px}
+.hero,.aboutgrid,.demogrid{grid-template-columns:1fr}
+.hero{padding-top:46px;padding-bottom:56px;gap:38px}
+.hero h1{font-size:clamp(44px,12vw,60px);letter-spacing:-2px}
+.visual{height:280px}
+.aboutgrid{gap:24px}
+.demogrid{gap:30px}
+.cards{grid-template-columns:1fr 1fr;gap:12px}
+.card{padding:19px}
+.steps{grid-template-columns:1fr 1fr;gap:18px}
+.metricgrid{grid-template-columns:1fr 1fr;gap:22px 18px;padding-block:23px}
+.evaluation{grid-template-columns:1fr 1fr}
+.section{padding-block:56px}
+.section h2{font-size:33px}
+.fig-row{grid-template-columns:1fr}
+.shots{grid-template-columns:1fr}
+.live-body{padding:14px}
+.analyzer,.analysis{padding:18px}
+.report{padding:18px}
+.jump{gap:6px}
+.jump a{font-size:9px;padding:6px 10px}
+.footer .wrap{flex-direction:column;gap:7px}
+}
+@media(max-width:420px){
+.wrap{padding:0 18px}
+.hero h1{font-size:43px}
+.top .btn{padding:11px 14px;font-size:10px}
+.cards{grid-template-columns:1fr}
+.metricgrid{gap:18px 14px}
+.metric strong{font-size:26px}
+.card h3{font-size:19px}
+.stepnum{font-size:28px}
+.eval{padding:15px}
+.eval strong{font-size:24px}
+.shot{padding:6px}
+.intro-brand{letter-spacing:.12em;text-indent:.12em}
+}
+
+/* SMOOTH REVEAL */
+html.motion .reveal{opacity:0;transform:translateY(28px);filter:blur(4px);transition:opacity .9s cubic-bezier(.22,1,.36,1) var(--d,0ms),transform .9s cubic-bezier(.22,1,.36,1) var(--d,0ms),filter .9s ease var(--d,0ms)}
+html.motion .reveal.visible{opacity:1;transform:translateY(0);filter:blur(0)}
+.cards .reveal:nth-child(2){--d:80ms}
+.cards .reveal:nth-child(3){--d:160ms}
+.cards .reveal:nth-child(4){--d:240ms}
+.cards .reveal:nth-child(5){--d:320ms}
+.cards .reveal:nth-child(6){--d:400ms}
+.evaluation .reveal:nth-child(2){--d:90ms}
+.evaluation .reveal:nth-child(3){--d:180ms}
+.evaluation .reveal:nth-child(4){--d:270ms}
+
+/* FRAMED VISUAL ARCHIVE */
+.gallery{padding-top:66px}
+.gallery-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.gallery-head .muted{font-size:9px;letter-spacing:1.5px;text-transform:uppercase}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.frame{position:relative;isolation:isolate;margin:0;background:#fff;padding:9px 9px 0;border:1px solid var(--line);border-radius:8px;transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1)}
+.frame::before{content:"";position:absolute;inset:0;z-index:-1;border:1px solid #bd263b4d;border-radius:8px;transform:translate(8px,8px);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.frame:hover{transform:translateY(-6px);box-shadow:0 24px 46px #2a101416}
+.frame:hover::before{transform:translate(12px,12px)}
+.frame-img{aspect-ratio:4/3;overflow:hidden;border-radius:4px;background:#f5f1f0;display:grid;place-items:center}
+.frame-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.frame-img.contain img{object-fit:contain}
+.frame-img.cut{background:radial-gradient(120% 120% at 30% 18%,#fdf4f4,#f3e4e6 68%,#ead6d9)}
+.frame-img.cut img{padding:14px;object-fit:contain}
+.frame:hover .frame-img img{transform:scale(1.04)}
+.frame:hover .frame-img.cut img{transform:scale(1.03) rotate(-1deg)}
+.frame figcaption{display:flex;align-items:center;gap:9px;padding:11px 3px 12px;font-size:10px;color:var(--muted);line-height:1.5}
+.frame figcaption span{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--red)}
+@media(max-width:760px){
+.gallery{padding-top:48px}
+.gallery-grid{grid-template-columns:1fr;gap:18px}
+.frame::before{transform:translate(6px,6px)}
+.frame:hover::before{transform:translate(9px,9px)}
+}
+@media (prefers-reduced-motion: reduce){
+html.motion .reveal{opacity:1;transform:none;filter:none;transition:none}
+.frame,.frame::before,.frame-img img{transition:none}
+}
+</style>
+<noscript><style>.intro{display:none!important}html.is-loading,html.is-loading body{overflow:auto!important}</style></noscript>
+</head>
+<body>
+<script>document.documentElement.classList.add('is-loading');</script>
+<div class="intro" id="intro" role="status" aria-live="polite" aria-label="Memuat situs Hoax Signal">
+  <div class="intro-inner">
+    <div class="intro-brand">Hoax Signal<span>.</span></div>
+    <div class="intro-sub">NLP · Deteksi Berita Hoaks</div>
+    <div class="wrapper" aria-hidden="true">
+      <div class="circle"></div>
+      <div class="circle"></div>
+      <div class="circle"></div>
+      <div class="shadow"></div>
+      <div class="shadow"></div>
+      <div class="shadow"></div>
+    </div>
+    <div class="intro-line" aria-hidden="true"><span></span></div>
+    <div class="intro-note">Menyiapkan model klasifikasi berita…</div>
+  </div>
+</div>
+<header class="top"><div class="wrap"><a href="#home"><div class="brand">HOAX SIGNAL<b>.</b></div><div class="subbrand">NLP · DETEKSI HOAKS</div></a><nav class="nav"><a href="#about">Penelitian</a><a href="#research">Komponen</a><a href="#reports">Laporan</a><a href="#demo">Demonstrasi</a></nav><a class="btn primary" href="#demo">Coba Sistem ↗</a></div></header>
+<main>
+<section id="home" class="wrap hero">
+<div class="reveal"><div class="tag">NLP RESEARCH PORTFOLIO / 2026</div><p class="tag" style="color:#91888b;margin-top:25px">PENDETEKSI BERITA HOAKS · NATURAL LANGUAGE PROCESSING</p><h1>Beyond<br>the <i>Noise.</i><br>Find Truth.</h1><p class="lead">Penelitian Natural Language Processing untuk mengidentifikasi pola berita hoaks melalui analisis dan klasifikasi teks berita bahasa Indonesia, dari data mentah sampai antarmuka demo.</p><div class="actions"><a class="btn primary" href="#demo">Coba Deteksi Hoaks ↗</a><a class="btn secondary" href="#research">Baca Komponen Penelitian</a></div><p class="muted" style="margin-top:35px">✳ &nbsp; Davien Gulo · Prodi Ilmu Komputer · Universitas HKBP Nommensen Pematangsiantar</p></div>
+<div class="visual reveal" style="--d:140ms"><span class="corner">FIG 01 — NEURAL NETWORK</span><svg viewBox="0 0 400 350" fill="none"><g stroke="#e77a89" stroke-opacity=".65"><path d="M200 175L94 88L310 72L335 237L94 260L200 175L310 72M94 88L335 237M200 175L94 260M200 175L310 72M200 175L335 237"/></g><g fill="#ed6b7e"><circle cx="94" cy="88" r="5"/><circle cx="310" cy="72" r="5"/><circle cx="335" cy="237" r="5"/><circle cx="94" cy="260" r="5"/></g><circle cx="200" cy="175" r="70" fill="#c52c43" fill-opacity=".2" stroke="#f08b99"/><circle cx="200" cy="175" r="48" fill="#c52c43"/><path d="M176 175L193 192L225 157" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="white" font-size="9"><text x="58" y="72">TEXT DATA</text><text x="284" y="53">NLP MODEL</text><text x="290" y="258">ANALYSIS</text><text x="52" y="282">CLASSIFICATION</text></g></svg><div class="bottom"><span>NLP HOAX DETECTION</span><span>HOAX SIGNAL / 001</span></div></div>
+</section>
+<div class="metrics"><div class="wrap metricgrid"><div class="metric reveal"><strong>31.353</strong><span>Total Teks Dataset</span></div><div class="metric reveal" style="--d:90ms"><strong>95,71%</strong><span>Akurasi Data Uji</span></div><div class="metric reveal" style="--d:180ms"><strong>TF-IDF</strong><span>Ekstraksi Fitur + SVM</span></div><div class="metric reveal" style="--d:270ms"><strong>4</strong><span>Portal Sumber</span></div></div></div>
+
+<div class="wrap gallery">
+  <div class="gallery-head reveal"><div class="tag">ARSIP VISUAL / HOAX SIGNAL</div><span class="muted">Bahasa hoaks · Konferensi pers · Layar ponsel</span></div>
+  <div class="gallery-grid">
+    <figure class="frame reveal"><div class="frame-img"><img src="gambar%20website/842313936545867279.jpg" alt="Halaman kamus dengan entri Fake News ditandai merah" loading="lazy"></div><figcaption><span>01</span> Bahasa hoaks, ditandai merah.</figcaption></figure>
+    <figure class="frame reveal" style="--d:110ms"><div class="frame-img contain"><img src="gambar%20website/926826798330534839.jpg" alt="Kolase konferensi pers dengan mikrofon dan potongan berita" loading="lazy"></div><figcaption><span>02</span> Suara banyak, satu narasi.</figcaption></figure>
+    <figure class="frame reveal" style="--d:220ms"><div class="frame-img cut"><img src="gambar%20website/944981934328188348-cutout.png" alt="Tangan memegang ponsel dengan layar merah, tanpa latar belakang" loading="lazy"></div><figcaption><span>03</span> Hoaks di ujung jari.</figcaption></figure>
+  </div>
+</div>
+
+<section id="about" class="wrap section"><div class="aboutgrid"><div class="reveal"><div class="tag">01 / PENELITIAN</div><h2>Tantangan<br>kebenaran <i class="accent">digital.</i></h2></div><div class="reveal" style="--d:140ms"><p class="muted">Di era informasi digital, berita dapat tersebar luas dalam waktu singkat. Tantangan muncul ketika informasi yang tidak akurat ikut menyebar dan memengaruhi persepsi masyarakat.</p><p class="muted">Penelitian ini mengkaji penggunaan Natural Language Processing untuk memproses, memahami, dan mengklasifikasikan teks berita ke dalam kategori hoaks dan non-hoaks. Model dilatih pada 31.353 teks dari Turnbackhoax, CNN, Kompas, dan Tempo, lalu dievaluasi pada data uji yang tidak dilihat saat pelatihan.</p><div class="chips"><span class="chip">Natural Language Processing</span><span class="chip">Text Classification</span><span class="chip">Fake News Detection</span></div></div></div></section>
+
+<section id="research" class="soft section"><div class="wrap"><div class="tag reveal">02 / KOMPONEN PENELITIAN</div><h2 class="reveal" style="--d:80ms">Anatomi Penelitian.</h2><p class="muted reveal" style="--d:160ms">Enam elemen utama dalam penelitian deteksi berita hoaks.</p><div class="cards">
+<article class="card reveal"><div class="symbol">◈</div><div class="tag">01 / DATA COLLECTION</div><h3>Dataset Berita</h3><p>Menggabungkan berita fakta CNN, Kompas, Tempo dan klaim hoaks Turnbackhoax.</p></article>
+<article class="card reveal"><div class="symbol">⌘</div><div class="tag">02 / DATA CLEANING</div><h3>Pembersihan Data</h3><p>Memotong klaim, membuang duplikat, dan menyeimbangkan kelas.</p></article>
+<article class="card reveal"><div class="symbol">⌗</div><div class="tag">03 / FEATURE EXTRACTION</div><h3>TF-IDF</h3><p>Mengubah teks menjadi representasi numerik dengan bobot kata.</p></article>
+<article class="card reveal"><div class="symbol">◉</div><div class="tag">04 / MODEL TRAINING</div><h3>Machine Learning</h3><p>Melatih Naive Bayes, Logistic Regression, dan SVM untuk mengenali pola teks.</p></article>
+<article class="card reveal"><div class="symbol">⌁</div><div class="tag">05 / EVALUATION</div><h3>Performance Metrics</h3><p>Mengukur akurasi, presisi, recall, dan F1-score pada data uji.</p></article>
+<article class="card redcard reveal"><div class="symbol">↗</div><div class="tag">06 / APLIKASI</div><h3>Demo Deteksi Hoaks</h3><p>Menghadirkan antarmuka untuk menguji klasifikasi berita hoaks secara interaktif.</p></article>
+</div></div></section>
+
+<section id="reports" class="wrap section"><div class="tag reveal">03 / ARSIP LAPORAN</div><h2 class="reveal" style="--d:80ms">Laporan Penelitian.</h2><p class="muted reveal" style="--d:160ms">Laporan penelitian deteksi berita hoaks dalam bentuk tangkapan layar notebook, dari pengumpulan data sampai analisis hasil. Klik salah satu bagian untuk melompat.</p><div class="jump reveal" style="--d:220ms"><a href="#rep-a">A · Pengumpulan Data</a><a href="#rep-b">B · EDA Data Mentah</a><a href="#rep-c">C · Pembersihan Data</a><a href="#rep-d">D · Preprocessing</a><a href="#rep-e">E · Pemodelan &amp; Evaluasi</a><a href="#rep-f">F · Analisis Hasil</a></div>
+
+<article class="report reveal" id="rep-a"><div class="report-head"><div class="tag">A / PENGUMPULAN DATA</div><h3>Empat sumber, satu tabel.</h3><p class="muted">Dataset diunduh dari Kaggle (<em>linkgish/indonesian-fact-and-hoax-political-news</em>). Empat berkas dimuat: CNN, Kompas, dan Tempo sebagai berita fakta, serta Turnbackhoax sebagai kumpulan klaim hoaks. Setiap baris diberi kolom tambahan <b>sumber</b> sebelum digabungkan.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045030.png" alt="Notebook menampilkan pemasangan library, unduhan dataset Kaggle, dan pemuatan empat berkas sumber." loading="lazy"><figcaption>Pemuatan data: unduhan dataset Kaggle dan penggabungan empat berkas sumber.</figcaption></figure></div></article>
+
+<article class="report reveal" id="rep-b"><div class="report-head"><div class="tag">B / EDA DATA MENTAH</div><h3>Sebaran yang tidak seimbang.</h3><p class="muted">Terdapat 31.353 teks: 20.972 fakta dan 10.381 hoaks. Jumlah teks fakta dua kali lipat teks hoaks, dan panjang teks sangat timpang. Keduanya bisa membuat model menebak dari panjang, bukan dari isi.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045146.png" alt="Grafik batang distribusi label dan jumlah data per sumber: Turnbackhoax, CNN, Tempo, Kompas." loading="lazy"><figcaption>Distribusi label (0 = fakta, 1 = hoaks) dan jumlah data per sumber.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045158.png" alt="Tabel statistik dan boxplot panjang kata per kelas pada data mentah." loading="lazy"><figcaption>Sebaran panjang kata per kelas pada data mentah. Kelas hoaks punya banyak nilai ekstrem pendek.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045210.png" alt="Tabel persentase petunjuk kebocoran label pada data mentah dan catatan temuan." loading="lazy"><figcaption>Persentase petunjuk kebocoran label pada data mentah: garis pemisah, kata penjelasan, kata hoaks, dan nama portal.</figcaption></figure></div></article>
+
+<article class="report reveal" id="rep-c"><div class="report-head"><div class="tag">C / PEMBERSIHAN DATA</div><h3>Menutup jalan pintas model.</h3><p class="muted">Klaim hoaks dipotong sampai garis pemisah atau kata “Penjelasan”. Dateline fakta dibuang, lalu teks kosong, duplikat, dan teks di bawah 15 kata dihapus. Semua teks dipotong ke 40 kata pertama agar panjang tidak lagi menjadi petunjuk, kemudian kelas diseimbangkan. Sisa bersihnya: 20.944 teks fakta dan 4.879 teks hoaks.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045223.png" alt="Notebook menampilkan langkah pembersihan, pemotongan klaim, pembuangan duplikat, pemotongan 40 kata, dan penyeimbangan kelas." loading="lazy"><figcaption>Langkah pembersihan dan penyeimbangan kelas.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045235.png" alt="Notebook menampilkan pemeriksaan ulang panjang teks dan kebocoran setelah pembersihan, disertai contoh hoaks dan fakta." loading="lazy"><figcaption>Pemeriksaan ulang panjang teks dan kebocoran setelah pembersihan, disertai contoh hoaks dan fakta.</figcaption></figure></div></article>
+
+<article class="report reveal" id="rep-d"><div class="report-head"><div class="tag">D / PREPROCESSING TEKS</div><h3>Dari teks mentah ke kata dasar.</h3><p class="muted">Teks di-casefold, URL/simbol/angka dihapus, lalu kata slang dinormalisasi (“yg” menjadi “yang”, “gak” menjadi “tidak”). Setelah stopword dibuang, tiap kata di-stemming dengan Sastrawi. Word cloud per kelas memperlihatkan kata yang paling dominan.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045522.png" alt="Notebook menampilkan fungsi preprocessing: casefolding, hapus URL, normalisasi slang, stopword, dan stemming Sastrawi." loading="lazy"><figcaption>Fungsi praproses: casefolding, pembersihan, normalisasi slang, stopword, dan stemming.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045532.png" alt="Notebook menampilkan perbandingan teks sebelum dan sesudah praproses, serta word cloud untuk kelas fakta dan hoaks." loading="lazy"><figcaption>Perbandingan teks sebelum dan sesudah praproses, serta word cloud per kelas.</figcaption></figure></div></article>
+
+<article class="report reveal" id="rep-e"><div class="report-head"><div class="tag">E / PEMODELAN, EVALUASI, DAN OPTIMASI</div><h3>Bukti di atas asumsi.</h3><p class="muted">Data dibagi 80:20 secara stratified (6.236 latih, 1.560 uji). Baseline hanya dari panjang teks memberi akurasi 0,7513, tanda panjang masih membantu model. Setelah itu TF-IDF diuji pada tiga algoritma, lalu SVM dioptimasi lewat grid search (C = 1, max_features = 10.000, ngram 1–2, F1 cross-validation 0,9677). Model final mencapai akurasi uji 95,71% dengan 1.493 prediksi benar dari 1.560 teks.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045544.png" alt="Notebook menampilkan split data 80:20 dan baseline panjang teks dengan akurasi 0,7513." loading="lazy"><figcaption>Split data 80:20 dan baseline panjang teks.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045555.png" alt="Notebook menampilkan TF-IDF, tabel perbandingan model, dan hasil grid search." loading="lazy"><figcaption>TF-IDF, perbandingan model, dan optimasi grid search.</figcaption></figure><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045608.png" alt="Notebook menampilkan akurasi latih dan uji, classification report, serta confusion matrix pada data uji." loading="lazy"><figcaption>Classification report dan confusion matrix pada data uji.</figcaption></figure></div>
+<div class="note">Akurasi latih 99,94% dan akurasi uji 95,71% berselisih sekitar 4,2 poin, menandakan overfitting ringan. Hasil uji dipakai sebagai ukuran performa yang lebih jujur.</div></article>
+
+<article class="report reveal" id="rep-f"><div class="report-head"><div class="tag">F / ANALISIS HASIL</div><h3>Kata yang menentukan arah.</h3><p class="muted">Koefisien model menunjukkan kata yang paling berpengaruh. Akurasi per sumber: CNN 0,9853, Kompas 0,9177, Tempo 0,9777, dan Turnbackhoax 0,9926. Namun panjang teks masih membantu model, jadi ini tetap tercatat sebagai keterbatasan.</p></div><div class="figs"><figure class="fig"><img src="file%20gambar%20ai/Screenshot%202026-12-12%20045622.png" alt="Notebook menampilkan kata penentu fakta dan hoaks, akurasi per sumber, dan contoh salah prediksi." loading="lazy"><figcaption>Kata penentu keputusan, akurasi per sumber, dan contoh salah prediksi.</figcaption></figure></div></article>
+</section>
+
+<section class="soft section"><div class="wrap"><div class="tag reveal">04 / CARA KERJA SISTEM</div><h2 class="reveal" style="--d:80ms">Cara Kerja Deteksi Hoaks.</h2><p class="muted reveal" style="--d:160ms">Penjelasan alur kerja sistem deteksi berita hoaks dari input sampai hasil.</p><div class="steps">
+<div class="reveal"><div class="stepnum">01</div><div class="stepicon">▤</div><h3>Input Berita</h3><p>Pengguna memasukkan teks berita yang ingin dianalisis.</p></div>
+<div class="reveal" style="--d:80ms"><div class="stepnum">02</div><div class="stepicon">⌘</div><h3>Praproses Teks</h3><p>Sistem melakukan preprocessing untuk menyiapkan teks.</p></div>
+<div class="reveal" style="--d:160ms"><div class="stepnum">03</div><div class="stepicon">◈</div><h3>Prediksi Model</h3><p>Model NLP memproses fitur dan menghasilkan prediksi kelas.</p></div>
+<div class="reveal" style="--d:240ms"><div class="stepnum">04</div><div class="stepicon">✓</div><h3>Tampilkan Hasil</h3><p>Hasil klasifikasi dan informasi pendukung ditampilkan.</p></div>
+</div></div></section>
+
+<section id="demo" class="dark section"><div class="wrap">
+<div class="tag reveal" style="color:#ee8492">05 / DEMONSTRASI SISTEM</div>
+<h2 class="reveal" style="--d:80ms">Uji akurasi<br><i>deteksi hoaks.</i></h2>
+<p class="muted reveal" style="max-width:620px;--d:160ms">Demo ini memakai model NLP (TF&ndash;IDF + SVM) yang sama dengan laporan, dijalankan langsung di browser. Tempel teks berita, jalankan analisis, lalu lihat prediksi, indikator keyakinan, dan kata yang paling berpengaruh.</p>
+<div class="live-demo reveal" style="--d:220ms">
+  <div class="live-head"><span class="live-dot"></span> LIVE DEMO · MODEL AKTIF <span style="margin-left:auto;color:#b9b0b2;letter-spacing:1px;font-weight:600">TF&ndash;IDF + SVM · DI BROWSER</span></div>
+  <div class="live-body">
+    <form class="analyzer" id="demoForm" autocomplete="off">
+      <h3>Periksa sebuah klaim</h3>
+      <label for="demoText">Teks yang ingin diperiksa</label>
+      <textarea id="demoText" placeholder="Tempel klaim, judul, atau cuplikan berita di sini..."></textarea>
+      <div class="arow">
+        <span class="hint" id="demoCount">0 karakter · maks. 40 kata pertama</span>
+        <button class="abtn" type="submit" id="demoBtn">Analisis klaim ↗</button>
+      </div>
+      <div class="ghosts">
+        <span>Coba contoh</span>
+        <button type="button" class="ghost" data-contoh="0">Pesan berantai</button>
+        <button type="button" class="ghost" data-contoh="1">Berita resmi</button>
+      </div>
+    </form>
+    <div id="demoResult" class="analysis" hidden></div>
+  </div>
+</div>
+<p class="muted" style="margin-top:16px;font-size:11px">Demo berjalan sepenuhnya di browser memakai model yang sama dengan laporan, jadi tidak perlu menyalakan server.</p>
+</div></section>
+
+<section class="wrap section"><div class="tag reveal">06 / EVALUASI MODEL</div><h2 class="reveal" style="--d:80ms">Bukti dari Data Uji.</h2><p class="muted reveal" style="--d:160ms">Metrik yang digunakan untuk mengukur kualitas model deteksi hoaks pada 1.560 teks uji.</p><div class="evaluation"><div class="eval reveal"><strong>95,71%</strong><h3>Accuracy</h3><p>Ketepatan prediksi keseluruhan pada data uji.</p></div><div class="eval reveal"><strong>0,96</strong><h3>Precision</h3><p>Ketepatan prediksi kelas positif.</p></div><div class="eval reveal"><strong>0,96</strong><h3>Recall</h3><p>Kemampuan mendeteksi kasus positif.</p></div><div class="eval reveal"><strong>0,96</strong><h3>F1-Score</h3><p>Keseimbangan precision dan recall.</p></div></div><div class="note reveal">Model terbaik: SVM (LinearSVC) dengan TF-IDF. Confusion matrix mencatat 750 fakta dan 743 hoaks tepat dari 1.560 teks uji. Selisih akurasi latih dan uji menjadi catatan overfitting ringan yang tidak disembunyikan.</div></section>
+
+<section class="closing section"><div class="wrap aboutgrid"><div class="reveal"><div class="tag">07 / PENUTUP</div><h2>Deteksi hoaks<br><i class="accent">yang bertanggung jawab.</i></h2></div><div class="reveal" style="--d:140ms"><p class="muted">Penelitian ini tidak berhenti pada model, tetapi juga memahami permasalahan, mengevaluasi hasil, dan memanfaatkan teknologi deteksi hoaks secara bertanggung jawab.</p><p class="muted">Prediksi bersifat statistik berbasis pola kata, bukan penilaian faktual. Selalu periksa ke sumber aslinya sebelum mengambil keputusan.</p><p class="muted" style="margin-top:14px">Davien Gulo · Prodi Ilmu Komputer<br>Universitas HKBP Nommensen Pematangsiantar</p><a class="btn primary" href="#home" style="margin-top:20px">Kembali ke atas ↑</a></div></div></section>
+</main>
+<footer class="footer"><div class="wrap"><strong>HOAX SIGNAL<span style="color:var(--red)">.</span></strong><span>Davien Gulo · NPM 2402050015</span><span>Prodi Ilmu Komputer · Universitas HKBP Nommensen Pematangsiantar</span><span>NLP · Deteksi Berita Hoaks · 2026</span></div></footer>
+<script src="hoax-data.js"></script>
+<script src="hoax-engine.js"></script>
+<script>
+(function(){
+  var form=document.getElementById('demoForm');
+  if(!form) return;
+  var ta=document.getElementById('demoText');
+  var res=document.getElementById('demoResult');
+  var count=document.getElementById('demoCount');
+  var btn=document.getElementById('demoBtn');
+  var CONTOH=[
+    "Hati-hati paracetamol P/500 mengandung virus Machupo, sebarkan pesan ini ke keluarga dan teman anda sekarang juga",
+    "Presiden menghadiri rapat terbatas bersama para menteri di Istana untuk membahas anggaran negara tahun depan"
+  ];
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function updateCount(){
+    count.textContent=ta.value.length+' karakter · maks. 40 kata pertama';
+  }
+  ta.addEventListener('input',updateCount);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-contoh]'),function(b){
+    b.addEventListener('click',function(){
+      ta.value=CONTOH[Number(b.getAttribute('data-contoh'))]||'';
+      updateCount();
+      ta.focus();
+    });
+  });
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var s=ta.value.trim();
+    if(!s){ ta.focus(); return; }
+    if(typeof window.predictHoaks!=='function'){
+      res.hidden=false;
+      res.className='analysis ragu';
+      res.innerHTML='<div class="an-sub">Mesin demo belum termuat. Pastikan file hoax-data.js dan hoax-engine.js ada di folder yang sama dengan index.html.</div>';
+      return;
+    }
+    btn.disabled=true;
+    btn.textContent='Memindai...';
+    setTimeout(function(){
+      var h=window.predictHoaks(s);
+      var html='<div class="an-label"><b>03</b><span>Hasil analisis</span></div>';
+      html+='<p class="an-verdict">'+esc(h.label)+'</p>';
+      if(h.sub) html+='<div class="an-sub">'+esc(h.sub)+'</div>';
+      if(h.yakin!==null&&h.yakin!==undefined){
+        html+='<div class="an-meter"><div class="an-meter-head"><span>Indikator keyakinan</span><b>'+h.yakin.toFixed(1)+'%</b></div><div class="an-bar"><i></i></div></div>';
+      }
+      if(h.n_dikenal!==null&&h.n_dikenal!==undefined){
+        html+='<div class="an-kata"><div class="an-sub">Pola kata dikenal model: '+h.n_dikenal+'</div>';
+        if(h.ke_hoaks&&h.ke_hoaks.length){
+          html+='<div class="an-kata-judul">Mendorong ke hoaks</div>';
+          html+=h.ke_hoaks.map(function(k){return '<span class="an-chip h">'+esc(k)+'</span>';}).join('');
+        }
+        if(h.ke_fakta&&h.ke_fakta.length){
+          html+='<div class="an-kata-judul">Mendorong ke fakta</div>';
+          html+=h.ke_fakta.map(function(k){return '<span class="an-chip f">'+esc(k)+'</span>';}).join('');
+        }
+        html+='</div>';
+      }
+      html+='<div class="an-sub" style="margin-top:16px;font-size:10px">Prediksi statistik berbasis pola kata, bukan penilaian faktual.</div>';
+      res.hidden=false;
+      res.className='analysis '+h.kelas;
+      res.innerHTML=html;
+      var bar=res.querySelector('.an-bar i');
+      if(bar){
+        requestAnimationFrame(function(){
+          bar.style.width=(h.yakin||0)+'%';
+        });
+      }
+      btn.disabled=false;
+      btn.textContent='Analisis klaim ↗';
+    },250);
+  });
+})();
+</script>
+<script>
+(function(){
+  var root=document.documentElement;
+  try{
+  root.classList.add('motion');
+  var all=Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if(!all.length){ root.classList.remove('motion'); return; }
+  var pending=all.slice();
+  var started=false,ticking=false;
+  function reveal(el){
+    el.classList.add('visible');
+    var d=parseFloat(getComputedStyle(el).getPropertyValue('--d'))||0;
+    var timer=setTimeout(cleanup,1050+d);
+    function cleanup(){
+      clearTimeout(timer);
+      el.classList.remove('reveal','visible');
+      el.style.removeProperty('--d');
+      el.removeEventListener('transitionend',onEnd);
+    }
+    function onEnd(e){
+      if(e.target===el && e.propertyName==='transform') cleanup();
+    }
+    el.addEventListener('transitionend',onEnd);
+  }
+  function near(el){
+    var r=el.getBoundingClientRect();
+    var vh=window.innerHeight||document.documentElement.clientHeight;
+    return r.top<vh*.94 && r.bottom>0;
+  }
+  function stopScrollWatch(){
+    window.removeEventListener('scroll',onScroll);
+    window.removeEventListener('resize',onScroll);
+  }
+  function sweep(){
+    ticking=false;
+    for(var i=pending.length-1;i>=0;i--){
+      if(near(pending[i])){
+        var el=pending.splice(i,1)[0];
+        reveal(el);
+      }
+    }
+    if(!pending.length) stopScrollWatch();
+  }
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    requestAnimationFrame(sweep);
+  }
+  function start(){
+    if(started) return;
+    started=true;
+    sweep();
+    if(!pending.length) return;
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('resize',onScroll);
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(!entry.isIntersecting) return;
+          var el=entry.target;
+          var idx=pending.indexOf(el);
+          if(idx>-1){
+            pending.splice(idx,1);
+            reveal(el);
+          }
+          io.unobserve(el);
+          if(!pending.length) stopScrollWatch();
+        });
+      },{threshold:.06,rootMargin:'0px 0px -6% 0px'});
+      pending.slice().forEach(function(el){ io.observe(el); });
+    }
+  }
+  if(document.getElementById('intro')){
+    window.addEventListener('hoax:intro-done',start,{once:true});
+    setTimeout(start,3200);
+  } else start();
+  }catch(err){
+    root.classList.remove('motion');
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal'),function(el){ el.classList.remove('reveal'); });
+  }
+})();
+</script>
+<script>
+(function(){
+  var intro=document.getElementById('intro');
+  if(!intro) return;
+  var root=document.documentElement;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var min=reduce?350:2000;
+  var start=performance.now();
+  var done=false;
+  function dismiss(){
+    if(done) return;
+    done=true;
+    var wait=Math.max(0,min-(performance.now()-start));
+    setTimeout(function(){
+      intro.classList.add('is-done');
+      root.classList.remove('is-loading');
+      window.dispatchEvent(new Event('hoax:intro-done'));
+      setTimeout(function(){ if(intro.parentNode) intro.parentNode.removeChild(intro); },1000);
+    },wait);
+  }
+  var page=new Promise(function(resolve){
+    if(document.readyState==='complete') resolve();
+    else window.addEventListener('load',resolve);
+  });
+  var fonts=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+  Promise.all([page,fonts]).then(dismiss,dismiss);
+  setTimeout(dismiss,6000);
+})();
+</script>
+</body></html>
